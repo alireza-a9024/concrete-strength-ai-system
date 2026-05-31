@@ -1,0 +1,41 @@
+version: "3.8"
+
+services:
+  # 1. The Python ML Engine
+  ml-api-service:
+    build:
+      context: ./ml-service
+    ports:
+      - "8000:8000"
+    networks:
+      - concrete-net
+
+  # 2. The Java Spring Boot Gateway
+  java-backend:
+    build:
+      context: ./backend-service
+    ports:
+      - "8080:8080"
+    environment:
+      # Tell Spring Boot to look for the Python container name, not localhost!
+      - python.ml.service.url=http://ml-api-service:8000/predict
+    depends_on:
+      - ml-api-service
+    networks:
+      - concrete-net
+
+  # 3. The Angular UI
+  angular-ui:
+    build:
+      context: ./frontend-ui
+    ports:
+      - "80:80" # Expose Nginx to standard HTTP port 80
+    depends_on:
+      - java-backend
+    networks:
+      - concrete-net
+
+networks:
+  # Create a custom internal bridge network for them to communicate securely
+  concrete-net:
+    driver: bridge
